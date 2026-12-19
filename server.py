@@ -370,6 +370,9 @@ def _make_handle(item_ref: str, field: str, reason: str,
                     "detail": f"could not read {field}: "
                               f"{str(got.get('message'))[:120]}"}
         value = got.get("data")
+        # newer CLI wraps scalars: {"object":"string","data":"<value>"}
+        if isinstance(value, dict) and value.get("object") == "string":
+            value = value.get("data")
         if not isinstance(value, str) or not value:
             return {"ok": False, "detail": f"item has no {field}"}
         label = _item_label(it, field)

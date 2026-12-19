@@ -65,9 +65,9 @@ if a[:2] == ["list", "items"]:
         items = [i for i in ITEMS if q in i["name"].lower()]
     ok({"object": "list", "data": items})   # new CLI wraps list results
 if a[:2] == ["get", "password"]:
-    ok("s3cret-value-" + a[2])
+    ok({"object": "string", "data": "s3cret-value-" + a[2]})
 if a[:2] == ["get", "totp"]:
-    ok("123456")
+    ok({"object": "string", "data": "123456"})
 if a[:1] == ["lock"]:
     ok("locked")
 err("unhandled: " + " ".join(a))
