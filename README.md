@@ -60,12 +60,18 @@ the boundary you can audit.
 ## Setup
 
 ```sh
-# 1) Bitwarden CLI + login (one-time, in a normal terminal)
+# 1) Bitwarden CLI (one-time)
 npm i -g @bitwarden/cli        # or: snap install bw
+
+# 2) login: either in YOUR terminal (master password never leaves it)…
 bw config server https://vault.example.com   # skip for bitwarden.com
 bw login
+# …or without typing into a terminal at all — a one-time approval round
+# captures e-mail + master password E2EE in the browser (like every other
+# secret in this design), used once for 'bw login', then discarded:
+.venv/bin/python server.py login
 
-# 2) this project
+# 3) this project
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python server.py status     # sanity: install + lock state

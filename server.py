@@ -238,6 +238,58 @@ def _item_label(it: dict, field: str) -> str:
 # MCP surface
 # --------------------------------------------------------------------------
 
+def tool_bw_login() -> dict:
+    """One-time setup: authenticate against the Bitwarden/Vaultwarden
+    server. Email + master password are captured via a SafeApproval
+    approval round (typed on the E2EE browser page), used once as env for
+    'bw login', then dropped — they never pass through chat, argv or logs."""
+    if SafeApproval is None:
+        return {"ok": False, "detail": _SA_IMPORT_ERROR}
+    v = SafeApproval().request_approval(
+        "Bitwarden login (one-time setup)",
+        reason=("Type your account e-mail and master password on this page. "
+                "They are end-to-end encrypted to this machine, used once "
+                "for 'bw login', and never enter chat, logs or the "
+                "agent's context."),
+        secret_vars=["BW_EMAIL: your Bitwarden account e-mail",
+                     "BW_MASTER_PASSWORD: your master password"])
+    if not v.get("ok"):
+        return {"ok": False,
+                "detail": f"login not approved ({v.get('status')})"}
+    secrets = v.get("secrets") or {}
+    email = str(secrets.get("BW_EMAIL") or "").strip()
+    master = str(secrets.get("BW_MASTER_PASSWORD") or "")
+    if not email or not master:
+        return {"ok": False, "detail": "e-mail/master password missing"}
+    try:
+        env = dict(os.environ)
+        env["BITWARDENCLI_APPDATA_DIR"] = BW_DATA_DIR
+        env["BW_MASTER_PASSWORD"] = master      # env only — never argv
+        proc = subprocess.run(
+            [BW_BIN, "--response", "login", email,
+             "--passwordenv", "BW_MASTER_PASSWORD"],
+            env=env, capture_output=True, text=True, timeout=60)
+        try:
+            data = json.loads(proc.stdout or "{}")
+        except json.JSONDecodeError:
+            data = {}
+        if not data.get("success"):
+            # do not echo bw's message verbatim beyond a short prefix —
+            # it never contains secrets, but keep output minimal
+            return {"ok": False,
+                    "detail": f"login failed: "
+                              f"{str(data.get('message'))[:120]}"}
+        key = str((data.get("data") or {}).get("sessionKey") or "")
+        if key:
+            _SESSION.set(key)                   # login leaves us unlocked
+        return {"ok": True, "logged_in": True, "unlocked": bool(key),
+                "data_dir": BW_DATA_DIR,
+                "note": "e-mail and master password were discarded"}
+    finally:
+        email = None
+        master = None
+
+
 def tool_bw_status() -> dict:
     sa_ok = SafeApproval is not None
     if not sa_ok:
@@ -404,9 +456,14 @@ def serve() -> None:
 
 
 def main() -> int:
-    if len(sys.argv) > 1 and sys.argv[1] == "status":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "status":
         print(json.dumps(tool_bw_status(), indent=2, ensure_ascii=False))
         return 0
+    if cmd == "login":
+        r = tool_bw_login()
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+        return 0 if r.get("ok") else 1
     serve()
     return 0
 
