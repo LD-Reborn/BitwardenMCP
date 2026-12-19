@@ -63,7 +63,7 @@ if a[:2] == ["list", "items"]:
     if "--search" in a:
         q = a[a.index("--search") + 1].lower()
         items = [i for i in ITEMS if q in i["name"].lower()]
-    ok(items)
+    ok({"object": "list", "data": items})   # new CLI wraps list results
 if a[:2] == ["get", "password"]:
     ok("s3cret-value-" + a[2])
 if a[:2] == ["get", "totp"]:

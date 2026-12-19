@@ -141,6 +141,10 @@ def _run_bw(args: list[str], session: str | None = None,
     if not data.get("success", False):
         msg = str(data.get("message") or "bw error")[:200]
         raise BwError(msg)
+    # newer CLI wraps list results: {"data":{"object":"list","data":[…]}}
+    inner = data.get("data")
+    if isinstance(inner, dict) and inner.get("object") == "list":
+        data = dict(data, data=inner.get("data"))
     return data
 
 
