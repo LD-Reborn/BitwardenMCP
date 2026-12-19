@@ -296,6 +296,9 @@ def tool_bw_status() -> dict:
         return {"installed": False, "saclient": _SA_IMPORT_ERROR}
     try:
         st = _run_bw(["status"]).get("data") or {}
+        # newer CLI versions nest the payload: {"object":"template","template":{…}}
+        if st.get("object") == "template" and isinstance(st.get("template"), dict):
+            st = st["template"]
         return {"installed": True,
                 "server": st.get("serverUrl"),
                 "server_configured": bool(st.get("serverUrl")),
