@@ -55,7 +55,8 @@ if a[:1] == ["config"]:
     ok("https://vault.example")
 if a[:1] == ["unlock"]:
     if os.environ.get("BW_MASTER_PASSWORD") == "correct-master":
-        ok({"sessionKey": "FAKESESSIONKEY"})
+        # new bw CLI (2026.x): MessageResponse with the key in "raw"
+        ok({"object": "message", "raw": "FAKESESSIONKEY"})
     err("invalid master password")
 if a[:2] == ["list", "items"]:
     items = ITEMS

@@ -144,6 +144,23 @@ def _run_bw(args: list[str], session: str | None = None,
     return data
 
 
+def _extract_session_key(data: dict) -> str:
+    """Pull the session key out of a `bw unlock`/`bw login` response.
+
+    Older CLI versions: data.sessionKey. Newer versions (2026.x) return a
+    MessageResponse whose 'raw' field carries the key. --raw mode returns
+    it as a bare string."""
+    d = data.get("data")
+    if isinstance(d, str) and d.strip():
+        return d.strip()
+    if isinstance(d, dict):
+        for k in ("raw", "sessionKey"):
+            v = d.get(k)
+            if isinstance(v, str) and v:
+                return v
+    return ""
+
+
 def _unlock() -> str:
     """Ensure an unlocked session; capture the master password via a
     SafeApproval approval round (typed in the browser, E2EE). Returns the
@@ -177,7 +194,7 @@ def _unlock() -> str:
             data = {}
         if not data.get("success"):
             raise BwError(str(data.get("message") or "unlock failed")[:200])
-        key = str((data.get("data") or {}).get("sessionKey") or "")
+        key = _extract_session_key(data)
         if not key:
             raise BwError("bw unlock returned no session key")
         _SESSION.set(key)
@@ -279,7 +296,7 @@ def tool_bw_login() -> dict:
             return {"ok": False,
                     "detail": f"login failed: "
                               f"{str(data.get('message'))[:120]}"}
-        key = str((data.get("data") or {}).get("sessionKey") or "")
+        key = _extract_session_key(data)
         if key:
             _SESSION.set(key)                   # login leaves us unlocked
         return {"ok": True, "logged_in": True, "unlocked": bool(key),
