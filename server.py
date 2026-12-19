@@ -62,8 +62,10 @@ except ImportError as _exc:  # pragma: no cover - exercised only when absent
 
 PROJECT_DIR = Path(__file__).resolve().parent
 BW_BIN = os.environ.get("BW_BIN", "bw")
+# Default = the bw CLI's own default dir, so `bw` in a terminal and this
+# server share one vault file. Keep it OFF synced/backed-up paths.
 BW_DATA_DIR = os.environ.get(
-    "BW_DATA_DIR", str(Path.home() / ".local" / "share" / "Bitwarden CLI"))
+    "BW_DATA_DIR", str(Path.home() / ".config" / "Bitwarden CLI"))
 # Session key auto-clears after this much idleness (seconds).
 SESSION_TTL_S = int(os.environ.get("BW_SESSION_TTL_S", "600"))
 # Default TTL of a stored vault handle; TOTP uses the shorter one.
@@ -140,14 +142,6 @@ def _run_bw(args: list[str], session: str | None = None,
         msg = str(data.get("message") or "bw error")[:200]
         raise BwError(msg)
     return data
-
-
-def _server_url() -> str:
-    try:
-        return str(_run_bw(["config", "get", "server"])
-                   .get("data") or "").strip()
-    except BwError:
-        return ""
 
 
 def _unlock() -> str:

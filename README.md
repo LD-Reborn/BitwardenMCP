@@ -102,7 +102,7 @@ agent: desktopMCP keyboard_type(secret_handle="sec-9f3c…", reason="login form"
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BW_BIN` | `bw` | Bitwarden CLI path (pin it: `/usr/local/bin/bw`) |
-| `BW_DATA_DIR` | `~/.local/share/Bitwarden CLI` | CLI data dir — keep OFF synced paths |
+| `BW_DATA_DIR` | `~/.config/Bitwarden CLI` | CLI data dir (upstream default) — keep OFF synced paths |
 | `BW_SESSION_TTL_S` | `600` | idle time after which the RAM session key is dropped |
 | `BW_HANDLE_TTL_S` | `120` | lifetime of a stored password handle |
 | `BW_TOTP_TTL_S` | `45` | lifetime of a TOTP handle (codes live ~30 s) |
