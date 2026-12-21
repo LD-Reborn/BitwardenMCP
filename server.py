@@ -697,9 +697,12 @@ for _sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
 
 
 def serve() -> None:
-    from mcp.server.fastmcp import FastMCP
+    try:  # mcp 2.x renamed FastMCP to MCPServer and moved the module
+        from mcp.server.mcpserver import MCPServer
+    except ImportError:  # pragma: no cover - mcp 1.x fallback
+        from mcp.server.fastmcp import FastMCP as MCPServer
 
-    mcp = FastMCP(
+    mcp = MCPServer(
         "bitwarden",
         instructions=(
             "Bitwarden/Vaultwarden lookups that never reveal a secret to "
